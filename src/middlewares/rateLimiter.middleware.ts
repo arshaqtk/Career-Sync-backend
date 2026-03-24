@@ -1,4 +1,3 @@
-import { CustomError } from "../shared/utils/customError";
 import rateLimit from "express-rate-limit";
 
 export const rateLimiter = rateLimit({
@@ -6,8 +5,11 @@ export const rateLimiter = rateLimit({
    max: 100,
    standardHeaders: true, // Returns rate limit info in headers
   legacyHeaders: false,
-  handler:(req,res,next)=>{
-    next(new CustomError("Too many requests, please try again later.",429))
+  handler:(req,res)=>{
+    res.status(429).json({
+      success: false,
+      message: "Too many requests, please try again later.",
+    });
   }
 })
 
@@ -17,7 +19,10 @@ export const coverLetterLimiter = rateLimit({
   keyGenerator: (req) => (req as any).user?.id || req.ip,  // per user not per IP
   standardHeaders: true,
   legacyHeaders: false,
-  handler: (req, res, next) => {
-    next(new CustomError("You have reached your daily limit of 5 cover letters. Please try again tomorrow.", 429));
+  handler: (req, res) => {
+    res.status(429).json({
+      success: false,
+      message: "Too many requests, please try again later.",
+    });
   }
 });

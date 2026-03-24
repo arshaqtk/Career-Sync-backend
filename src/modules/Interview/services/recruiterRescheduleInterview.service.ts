@@ -90,7 +90,11 @@ const time = start.toISOString().split("T")[1].slice(0, 5);
       id: interviewId,
       populate: [
         { path: "candidateId", select: "name email" },
-        { path: "jobId", select: "company title" },
+        {
+          path: "jobId",
+          select: "company title",
+          populate: { path: "company", select: "name logo location" },
+        },
       ],
     });
     if (!populatedinterview) {
@@ -101,7 +105,7 @@ const time = start.toISOString().split("T")[1].slice(0, 5);
            to: populatedinterview.candidateId.email,
            candidateName: populatedinterview.candidateId.name,
            jobTitle: populatedinterview.jobId.title,
-           companyName: populatedinterview.jobId.company,
+           companyName: (populatedinterview.jobId as any).company?.name ?? "",
            date,
            time
          });

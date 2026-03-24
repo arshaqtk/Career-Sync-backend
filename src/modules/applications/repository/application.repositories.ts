@@ -104,6 +104,34 @@ export const ApplicationRepository = (): IApplicationRepository => {
       { $unwind: "$recruiter" },
 
       {
+        $lookup: {
+          from: "companies",
+          localField: "job.company",
+          foreignField: "_id",
+          as: "companyDetails",
+          pipeline: [
+            {
+              $project: {
+                _id: 1,
+                name: 1,
+                logo: 1,
+                location: 1,
+                website: 1,
+                description: 1,
+                industry: 1,
+              },
+            },
+          ],
+        },
+      },
+      {
+        $unwind: {
+          path: "$companyDetails",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+
+      {
         $project: {
           _id: 0,
 
@@ -124,7 +152,6 @@ export const ApplicationRepository = (): IApplicationRepository => {
           job: {
             id: { $toString: "$job._id" },
             title: "$job.title",
-            company: "$job.company",
             description: "$job.description",
             skills: "$job.skills",
             experienceMin: "$job.experienceMin",
@@ -134,19 +161,13 @@ export const ApplicationRepository = (): IApplicationRepository => {
             location: "$job.location",
             remote: "$job.remote",
             jobType: "$job.jobType",
+            company: "$companyDetails",
           },
 
           recruiter: {
             name: "$recruiter.name",
             email: "$recruiter.email",
             id: "$recruiter._id",
-            company: {
-              companyName: "$recruiter.companyName",
-              companyWebsite: "$recruiter.companyWebsite",
-              companyLogo: "$recruiter.companyLogo",
-              companyLocation: "$recruiter.companyLocation",
-              companyDescription: "$recruiter.companyDescription",
-            },
           },
         },
       },

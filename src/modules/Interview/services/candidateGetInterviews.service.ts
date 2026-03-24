@@ -45,7 +45,13 @@ import { InterviewQuery } from "../types/interview.query.type";
       actorField: "candidateId",
       actorId: candidateId,
       filter,
-      populate: [{ path: "jobId", select: "title company" }],
+      populate: [
+        {
+          path: "jobId",
+          select: "title company location",
+          populate: { path: "company", select: "name logo location" },
+        },
+      ],
       sort: { createdAt: sortOrder },
       skip,
       limit: Number(limit),
@@ -75,7 +81,7 @@ import { InterviewQuery } from "../types/interview.query.type";
       const dto: CandidateInterviewsDTO = {
         _id: interview._id.toString(),
         jobTitle: (interview.jobId as any)?.title,
-        companyName: (interview.jobId as any)?.company,
+        company: (interview.jobId as any)?.company,
         mode: interview.mode || "Online",
         startTime: interview.startTime?.toISOString(),
         endTime: interview.endTime?.toISOString(),

@@ -3,9 +3,14 @@ export interface CandidateApplicationDTO {
   job: {
     id: string;
     title: string;
-    company: string;
+    company: {
+      _id: string;
+      name: string;
+      logo?: { key?: string; url?: string };
+      location?: string;
+    };
     location: string;
   };
-  status: "Pending" | "Shortlisted" | "Selected" | "Rejected"|"Viewed";
+  status: "Pending" | "Shortlisted" | "Selected" | "Rejected" | "Viewed";
   createdAt: Date;
 }

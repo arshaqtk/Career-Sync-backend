@@ -32,7 +32,11 @@ export const recruiterScheduleInterview = async ({
       id: applicationId,
       populate: [
         { path: "candidateId", select: "name email" },
-        { path: "jobId", select: "company title" },
+        {
+          path: "jobId",
+          select: "company title",
+          populate: { path: "company", select: "name logo location" },
+        },
       ],
     });
 
@@ -131,7 +135,7 @@ const time = start.toISOString().split("T")[1].slice(0, 5);
            to: application.candidateId.email,
            candidateName: application.candidateId.name,
            jobTitle: application.jobId.title,
-           companyName: application.jobId.company,
+           companyName: (application.jobId as any).company?.name ?? "",
            date,
            time
          });
@@ -143,7 +147,7 @@ if(payload.interviewerEmail){
   try {
     const email= interviewerScheduledTemplate({
        candidateName:application.candidateId.name,
-       companyName:application.jobId.company,
+       companyName:(application.jobId as any).company?.name ?? "",
        date,
        interviewerName:payload.interviewerName!,
        jobTitle:application.jobId.title,

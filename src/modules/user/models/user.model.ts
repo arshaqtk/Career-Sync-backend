@@ -123,6 +123,7 @@ const userSchema = new Schema<IUser>(
 
     // CANDIDATE FIELDS ------------------------------------------------------
     candidateData: {
+      isProfileInitialized: { type: Boolean, default: false },
       role: { type: String },
       about: { type: String },
       resume: {

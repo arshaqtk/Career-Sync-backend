@@ -71,7 +71,11 @@ const interviewRepository = InterviewRepository();
         },
         populate: [
           { path: "candidateId", select: "name email" },
-          { path: "jobId", select: "title company" },
+          {
+            path: "jobId",
+            select: "title company",
+            populate: { path: "company", select: "name logo location" },
+          },
         ],
       }
     );
@@ -121,7 +125,7 @@ const interviewRepository = InterviewRepository();
         to: populatedInterview.candidateId.email,
         candidateName: populatedInterview.candidateId.name,
         jobTitle: populatedInterview.jobId.title,
-        companyName: populatedInterview.jobId.company,
+        companyName: populatedInterview.jobId.company?.name ?? "",
         reason: notes,
       });
     } catch (err) {

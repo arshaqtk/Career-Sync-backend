@@ -23,7 +23,13 @@ export  const candidateGetInterviewById = async (
     // ---------- fetch current interview ----------
     const interview = await interviewRepository.findById({
       id: interviewId,
-      populate: [{ path: "jobId", select: "_id title company" }],
+      populate: [
+        {
+          path: "jobId",
+          select: "_id title company location",
+          populate: { path: "company", select: "name logo location" },
+        },
+      ],
     });
 
     if (!interview) {
@@ -66,7 +72,7 @@ export  const candidateGetInterviewById = async (
     const interviewDTO: CandidateInterviewsDTO = {
       _id: interview._id.toString(),
       jobTitle: (interview.jobId as any)?.title,
-      companyName: (interview.jobId as any)?.company,
+      company: (interview.jobId as any)?.company,
       mode: interview.mode || "Online",
       startTime: interview.startTime?.toISOString(),
       endTime: interview.endTime?.toISOString(),

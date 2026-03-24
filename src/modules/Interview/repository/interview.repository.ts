@@ -1,4 +1,4 @@
-import { QueryFilter, Types } from "mongoose";
+import { PipelineStage, QueryFilter, Types } from "mongoose";
 import { InterviewModel } from "../models/interview.model";
 import { FindByIdOptions, FindLatestByActorOptions, FindManyOptions, UpdateByIdOptions } from "../types/interview.repository.types";
 import { IInterview } from "../types/interviewModel.types";
@@ -103,25 +103,10 @@ export const InterviewRepository = (): IInterviewRepository => {
 
       ...buildLookupStages(populate),
 
-      { $sort: sort },
+      { $sort: sort as any },
       { $skip: skip },
       { $limit: limit },
-    ]);
-
-
-    // return InterviewModel.aggregate([
-    //   {
-    //     $match: {
-    //       recruiterId: new Types.ObjectId(actorId),
-    //     },
-    //   },{ $sort: { roundNumber: -1 } },
-    //   {
-    //     $group: {
-    //       _id: "$applicationId",
-    //       interview: { $first: "$$ROOT" },
-    //     },
-    //   },{ $replaceRoot: { newRoot: "$interview" } }
-    // ]);
+    ] as PipelineStage[]);
   };
 
 

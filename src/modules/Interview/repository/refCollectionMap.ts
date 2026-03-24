@@ -3,4 +3,5 @@ export const REF_COLLECTION_MAP: Record<string, string> = {
   recruiterId: "users",
   jobId: "jobs",
   applicationId: "applications",
+  company: "companies",
 };

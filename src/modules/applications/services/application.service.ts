@@ -108,14 +108,14 @@ export const ApplicationService = () => {
     const [applications, total] = await Promise.all([
       applicationRepository.findMany({
         filter,
-       populate: {
-    path: "jobId",
-    select: "title company location salary",
-    populate: {
-      path: "company", 
-      select: "name logo"
-    }
-  },
+        populate: {
+          path: "jobId",
+          select: "title company location salary",
+          populate: {
+            path: "company",
+            select: "name logo location",
+          },
+        },
         sort: { createdAt: sortOrder },
         skip,
         limit: limitNumber,
@@ -135,6 +135,7 @@ export const ApplicationService = () => {
         status: app.status,
         createdAt: app.createdAt,
       }));
+
 
     return {
       applications: mappedApplications,

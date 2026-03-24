@@ -13,7 +13,12 @@ export interface InterviewPopulated {
   jobId: {
     _id: Types.ObjectId;
     title: string;
-    company: string;
+    company: {
+      _id: Types.ObjectId;
+      name: string;
+      logo?: { key?: string; url?: string };
+      location?: string;
+    };
   };
 
   recruiterId: Types.ObjectId;
