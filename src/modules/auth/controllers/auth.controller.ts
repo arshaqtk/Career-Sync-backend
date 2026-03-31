@@ -80,11 +80,14 @@ export const AuthController = {
             maxAge: 7 * 24 * 60 * 60 * 1000
         });
         if (result.success) {
-            if (result.role == "candidate") {
-                res.redirect(`${process.env.CLIENT_URL}/home`)
+            if (result.role === "candidate") {
+                return res.redirect(`${process.env.CLIENT_URL}/`);
             }
-            if (result.role == "recruiter") {
-                res.redirect(`${process.env.CLIENT_URL}/recruiter`)
+            if (result.role === "recruiter") {
+                return res.redirect(`${process.env.CLIENT_URL}/recruiter`);
+            }
+            if (result.role === "admin") {
+                return res.redirect(`${process.env.CLIENT_URL}/admin`);
             }
         }
 
