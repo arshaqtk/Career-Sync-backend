@@ -274,7 +274,7 @@ export const ApplicationService = () => {
           path: "candidateId", select: "_id name email phone profilePicture location"
         }, { path: "recruiterId", select: "_id" }, {
           path: "jobId", select: "title company location jobType salary",
-        },],
+        }, { path: "company", select: "name" }],  
       select: "status resume coverLetter experience currentRole expectedSalary noticePeriod createdAt viewedAt"
     });
     if (!application) throw new CustomError("Application not found", 404);

@@ -4,7 +4,7 @@ import { jobRepository } from "../../jobs/repository/job.repository"
 import { UserRepository } from "../../user/repository/user.repository"
 import UserModel from "../../user/models/user.model"
 import { JobModel } from "../../jobs/models/job.model"
-import { ApplicationModel } from "@/modules/applications/models/application.model"
+import { ApplicationModel } from "../../applications/models/application.model"
 const applicationRepository = ApplicationRepository()
 
 
