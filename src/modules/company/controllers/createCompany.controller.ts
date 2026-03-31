@@ -2,14 +2,12 @@ import { Request, Response, NextFunction } from "express";
 import { CompanyService } from "../services/company.service";
 import { CustomError } from "../../../shared/utils/customError";
 
-// 1. Create Company
 export const createCompanyController = async (req: Request, res: Response) => {
     const { id: recruiterId } = (req as any).auth;
     const company = await CompanyService.createCompany(recruiterId, req.body);
     res.status(201).json({ success: true, message: "Company created. Waiting for admin approval.", data: company });
 };
 
-// 2. Get My Company
 export const getMyCompanyController = async (req: Request, res: Response) => {
     const { id: recruiterId } = (req as any).auth;
     const company = await CompanyService.getCompanyByRecruiter(recruiterId);
@@ -25,7 +23,6 @@ export const getCompanyJobsController = async (req: Request, res: Response) => {
     res.status(200).json({ success: true, data: jobs });
 }
 
-// 3. Update Company
 export const updateCompanyController = async (req: Request, res: Response) => {
     const { id: recruiterId } = (req as any).auth;
     const companyId = req.params.id as string;
@@ -44,7 +41,6 @@ export const adminGetCompaniesController = async (req: Request, res: Response) =
     });
     res.status(200).json({ success: true, data: result });
 };
-// 4. Admin - Approve
 export const adminApproveCompanyController = async (req: Request, res: Response) => {
     const { id: adminId } = (req as any).auth;
     const companyId = req.params.id as string;
@@ -52,7 +48,6 @@ export const adminApproveCompanyController = async (req: Request, res: Response)
     res.status(200).json({ success: true, message: "Company approved", data: company });
 };
 
-// 5. Admin - Reject
 export const adminRejectCompanyController = async (req: Request, res: Response) => {
     const { id: adminId } = (req as any).auth;
     const companyId = req.params.id as string;
@@ -60,7 +55,6 @@ export const adminRejectCompanyController = async (req: Request, res: Response) 
     res.status(200).json({ success: true, message: "Company rejected", data: company });
 };
 
-// 6. Admin - Block
 export const adminBlockCompanyController = async (req: Request, res: Response) => {
     const companyId = req.params.id as string;
     const { reason } = req.body;
@@ -68,7 +62,6 @@ export const adminBlockCompanyController = async (req: Request, res: Response) =
     res.status(200).json({ success: true, message: "Company blocked", data: company });
 };
 
-// 6.1 Admin - Unblock
 export const adminUnblockCompanyController = async (req: Request, res: Response) => {
     const companyId = req.params.id as string;
     const company = await CompanyService.unblockCompany(companyId);
@@ -76,7 +69,6 @@ export const adminUnblockCompanyController = async (req: Request, res: Response)
 };
 
 
-// 7. Search Companies
 export const searchCompaniesController = async (req: Request, res: Response) => {
     const { query } = req.query;
     if (!query || typeof query !== 'string') {
@@ -86,7 +78,6 @@ export const searchCompaniesController = async (req: Request, res: Response) => 
     res.status(200).json({ success: true, data: companies });
 };
 
-// 8. Join Company
 export const joinCompanyController = async (req: Request, res: Response) => {
     const { id: recruiterId } = (req as any).auth;
     const { companyId } = req.body;
@@ -99,14 +90,13 @@ export const joinCompanyController = async (req: Request, res: Response) => {
     res.status(200).json({ success: true, message: "Join request sent. Waiting for company owner approval.", data: company });
 };
 
-// 9. Get Company By ID
 export const getCompanyByIdController = async (req: Request, res: Response) => {
     const id = req.params.id as string;
     const company = await CompanyService.getCompanyById(id);
     res.status(200).json({ success: true, data: company });
 };
 
-// 10. Recruiter Management
+//  Recruiter Management
 export const getPendingRecruitersController = async (req: Request, res: Response) => {
     const { id: ownerId } = (req as any).auth;
     const companyId = req.params.id as string;

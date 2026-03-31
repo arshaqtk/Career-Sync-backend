@@ -4,6 +4,7 @@ import { jobRepository } from "../../jobs/repository/job.repository"
 import { UserRepository } from "../../user/repository/user.repository"
 import UserModel from "../../user/models/user.model"
 import { JobModel } from "../../jobs/models/job.model"
+import { ApplicationModel } from "@/modules/applications/models/application.model"
 const applicationRepository = ApplicationRepository()
 
 
@@ -16,7 +17,7 @@ export const adminDashboardStatsService = async () => {
   const recruitersCount = await UserRepository.countByQuery({ role: "recruiter" })
   const candidateCount = await UserRepository.countByQuery({ role: "candidate" })
   const activeJobsCount = await jobRepository.countByQuery({ status: "open" })
-  const applicationsTodayCount = await applicationRepository.countByQuery({
+  const applicationsTodayCount = await applicationRepository.countByQuery({ 
     createdAt: {
       $gte: startOfToday,
       $lte: endOfToday,
@@ -158,22 +159,88 @@ export const adminDashboardService = async () => {
 
   //=================System health====================
   const flaggedJobs = await jobRepository.countByQuery({
-  status: "Flagged",
-})
-const blockedRecruiters = await UserRepository.countByQuery({
-  role: "recruiter",
-  isActive:false,
-})
+    status: "Flagged",
+  })
+  const blockedRecruiters = await UserRepository.countByQuery({
+    role: "recruiter",
+    isActive: false,
+  })
 
-let status: "Stable" | "Warning" | "Critical" = "Stable"
+  let status: "Stable" | "Warning" | "Critical" = "Stable"
 
-if (flaggedJobs > 10 || blockedRecruiters > 5) {
-  status = "Warning"
-}
+  if (flaggedJobs > 10 || blockedRecruiters > 5) {
+    status = "Warning"
+  }
 
-if (flaggedJobs > 25 || blockedRecruiters > 10) {
-  status = "Critical"
-}
+  if (flaggedJobs > 25 || blockedRecruiters > 10) {
+    status = "Critical"
+  }
+
+  //=================Chart Data (NEW)====================
+
+  // 1. User Growth (Last 6 Months)
+  const userGrowth = await UserModel.aggregate([
+    {
+      $match: {
+        createdAt: { $gte: subDays(new Date(), 180) }
+      }
+    },
+    {
+      $group: {
+        _id: { $month: "$createdAt" },
+        count: { $sum: 1 }
+      }
+    },
+    { $sort: { "_id": 1 } },
+    {
+        $project: {
+            month: "$_id",
+            count: 1,
+            _id: 0
+        }
+    }
+  ]);
+
+  // 2. Job Category Distribution
+  const categoryDistribution = await JobModel.aggregate([
+    {
+      $group: {
+        _id: "$field",
+        count: { $sum: 1 }
+      }
+    },
+    { $sort: { count: -1 } },
+    {
+        $project: {
+            name: "$_id",
+            value: "$count",
+            _id: 0
+        }
+    }
+  ]);
+
+  // 3. Application Activity (Last 7 Days)
+  const activityData = await ApplicationModel.aggregate([
+      {
+          $match: {
+              createdAt: { $gte: subDays(new Date(), 7) }
+          }
+      },
+      {
+          $group: {
+              _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } },
+              count: { $sum: 1 }
+          }
+      },
+      { $sort: { "_id": 1 } },
+      {
+          $project: {
+              date: "$_id",
+              count: 1,
+              _id: 0
+          }
+      }
+  ]);
 
   return {
     stats: {
@@ -185,10 +252,15 @@ if (flaggedJobs > 25 || blockedRecruiters > 10) {
     },
     recruiterOverview,
     jobModeration,
-    systemHealth:{
+    systemHealth: {
       status,
       flaggedJobs,
       blockedRecruiters
+    },
+    charts: {
+        userGrowth,
+        categoryDistribution,
+        activityData
     }
   }
 
