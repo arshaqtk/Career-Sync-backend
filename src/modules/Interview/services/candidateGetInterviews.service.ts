@@ -93,7 +93,6 @@ import { InterviewQuery } from "../types/interview.query.type";
         createdAt: interview.createdAt,
       };
 
-      // ---- classification logic ----
       if (
         startTime &&
         startTime >= todayStart &&

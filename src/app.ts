@@ -16,9 +16,9 @@ import chatRoutes from "./modules/chat/routes/chat.route";
 import companyRoutes from "./modules/company/routes/company.routes";
 import aiRoutes from "./modules/Ai/aiRoutes";
 import { errorHandler } from "./middlewares/errorHandler";
-import passport from "passport";
+import passport from "passport"; 
 import "./modules/auth/oauth/google.strategy"
-import { rateLimiter } from "./middlewares/rateLimiter.middleware";
+import { rateLimiter } from "./middlewares/rateLimiter.middleware"; 
 import { ENV } from "./config/env";
 
  

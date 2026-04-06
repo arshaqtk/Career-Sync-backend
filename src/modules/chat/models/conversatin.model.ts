@@ -24,4 +24,4 @@ participants:{
 },{timestamps:true})
 
 
-export const ConversationModel=mongoose.model<IConversation>("Conversation",conversationSchema)
+export const ConversationModel=mongoose.model<IConversation>("Conversation",conversationSchema) 

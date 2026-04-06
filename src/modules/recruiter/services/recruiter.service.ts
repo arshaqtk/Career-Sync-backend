@@ -1,7 +1,7 @@
 import { UserRepository } from "../../user/repository/user.repository"
 import { CustomError } from "../../../shared/utils/customError"
 import { jobRepository } from "../../../modules/jobs/repository/job.repository"
-import { ApplicationRepository } from "../../../modules/applications/repository/application.repositories"
+import * as applicationRepository from "../../applications/repository/application.repositories";
 import { InterviewRepository } from "../../../modules/Interview/repository/interview.repository"
 import { Types } from "mongoose"
 import { buildJobStatsPipeline } from "../../../modules/jobs/repository/buildJobStatusPipeline"
@@ -9,7 +9,6 @@ import { endOfDay, startOfDay } from "date-fns"
 import { ApplicationModel } from "../../../modules/applications/models/application.model"
 import { InterviewModel } from "../../../modules/Interview/models/interview.model"
 
-const applicationRepository = ApplicationRepository()
 const interviewRepository = InterviewRepository()
 
 export const RecruiterService = () => {

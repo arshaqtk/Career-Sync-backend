@@ -68,7 +68,6 @@ export  const candidateGetInterviewById = async (
       createdAt: item.createdAt,
     }));
 
-    // ---------- build current interview dto ----------
     const interviewDTO: CandidateInterviewsDTO = {
       _id: interview._id.toString(),
       jobTitle: (interview.jobId as any)?.title,
@@ -84,7 +83,6 @@ export  const candidateGetInterviewById = async (
       createdAt: interview.createdAt,
     };
 
-    // ---------- final response ----------
     return {
       interview: interviewDTO,
       timeline,

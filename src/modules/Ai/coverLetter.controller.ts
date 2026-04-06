@@ -15,12 +15,13 @@ interface GenerateRequest {
   tone?: Tone;
 }
 
+
 export const generateCoverLetter = async (req: Request<{}, {}, GenerateRequest>, res: Response) => {
   const { jobId, tone = 'professional' } = req.body;
 console.log(req.auth?.id);
 console.log(jobId);
 console.log(tone);
-  // --- 1. Validate input ---
+  // ---  Validate input ---
   if (!jobId) {
     return res.status(400).json({ error: 'jobId is required' });
   }
@@ -28,8 +29,7 @@ console.log(tone);
   if (!req.auth?.id) {
     return res.status(400).json({ error: 'user id is required' });
   } 
-
-  // --- 2. Fetch both documents in parallel ---   
+   
 const [candidate, job] = await Promise.all([
   UserModel.findById(req.auth.id).select("candidateData.resumeData"),
 
@@ -56,14 +56,14 @@ const [candidate, job] = await Promise.all([
     });
   }
 
-  // --- 3. Set streaming headers BEFORE any write ---
+  // ---  Set streaming headers BEFORE any write ---
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
   res.setHeader('Transfer-Encoding', 'chunked');
   res.setHeader('Cache-Control', 'no-cache');
   res.setHeader('X-Accel-Buffering', 'no');
   res.flushHeaders();
 
-  // --- 4. Build prompt ---
+  // ---  Build prompt ---
   const { fullName = 'Candidate', currentTitle = 'Professional', skills = [], experience = [] } = resumeData;
   const topSkills = skills.slice(0, 8).join(', ');
   const recentRole = experience[0]
@@ -107,7 +107,7 @@ RULES:
 - Sound human and natural, not robotic or overly formal 
   `.trim();
 
-  // --- 5. Stream from Groq ---
+  // --- Stream from Groq ---
   try {
     const stream = await client.chat.completions.create({
       model: "llama-3.3-70b-versatile",
@@ -121,9 +121,9 @@ RULES:
           content: prompt,
         },
       ],
-      temperature: 0.7,       // slight creativity for cover letters
+      temperature: 0.7,       
       max_tokens: 1024,
-      stream: true,           // ✅ enable streaming
+      stream: true,           
     });
 
     let fullContent = '';
@@ -132,11 +132,11 @@ RULES:
       const text = chunk.choices[0]?.delta?.content ?? '';
       if (text) {
         fullContent += text;
-        res.write(text);      // stream each chunk to client
+        res.write(text);      
       }
     }
 
-    // --- 6. Save to MongoDB after stream completes ---
+    // --- Save to MongoDB after stream completes ---
     await UserModel.findByIdAndUpdate(
       (req as any).auth.id,
       {

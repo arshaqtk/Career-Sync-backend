@@ -120,7 +120,7 @@ const skip = (page - 1) * limit
       _id:1,
       name:1,
       email:1,
-      profilePictureUrl:1
+      profilePictureUrl: "$receiver.profilePicture.url"
     }
   }
 }
@@ -133,26 +133,28 @@ return conversations
 export const getMessagesService=async({conversationId,userId,}:
   {conversationId:string,userId:string})=>{
 
-  if(!conversationId||!userId){
-    throw new CustomError("Failed to fetch history", 400)
-  }
-
-   const conversation = await ConversationModel.findOne({
-    _id: conversationId,
-    participants: userId,
-  })
+  const conversation = await ConversationModel.findById(conversationId);
 
   if (!conversation) {
-    throw new CustomError("unAuthorized User Not Found", 403)
+    throw new CustomError("Conversation not found", 404);
+  }
+
+  const isParticipant = conversation.participants.some(
+    (id) => id.toString() === userId.toString()
+  );
+
+  if (!isParticipant) {
+    console.error(`User ${userId} attempted to access conversation ${conversationId} but is not a participant. Participants:`, conversation.participants);
+    throw new CustomError("unAuthorized User Not Found", 403);
   }
   // const limit=20
   // const page=1
   // const skip=limit*page
-
+ 
   const clearedAt = conversation.clearedAt.get(userId);
 const query: QueryFilter<IMessage> = { conversationId };
 
-if (clearedAt) {
+if (clearedAt) { 
   query.createdAt = { $gt: clearedAt };
 }
 
@@ -165,16 +167,17 @@ const messages = await MessageModel
 }
 
 export const clearMessageService=async({conversationId,userId}:{conversationId:string,userId:string})=>{
-   if(!conversationId){
-    throw new CustomError("Failed to clear history", 400)
-  }
-
-   const conversation = await ConversationModel.findOne({
-    _id: conversationId,
-    participants: userId,
-  });
+  const conversation = await ConversationModel.findById(conversationId);
 
   if (!conversation) {
+    throw new CustomError("Conversation not found", 404);
+  }
+
+  const isParticipant = conversation.participants.some(
+    (id) => id.toString() === userId.toString()
+  );
+
+  if (!isParticipant) {
     throw new CustomError("Unauthorized", 403);
   }
 

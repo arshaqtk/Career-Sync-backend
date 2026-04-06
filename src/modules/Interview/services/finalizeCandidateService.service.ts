@@ -1,4 +1,4 @@
-import { ApplicationRepository } from "../../applications/repository/application.repositories";
+import * as applicationRepository from "../../applications/repository/application.repositories";
 import { sendEmail } from "../../../shared/email/email.service";
 import { CustomError } from "../../../shared/utils/customError";
 import { interviewFinalSelectedEmail } from "../emails/interviewFinalSelectedEmail";
@@ -6,7 +6,6 @@ import { interviewFinalRejectedEmail } from "../emails/interviewFinalRejectedEma
 import { createNotificationService } from "../../notification/services/createNotification.service";
 import { io } from "../../../server";
 
-const applicationRepository = ApplicationRepository();
 
 export const finalizeCandidateService = async ({
     recruiterId,
@@ -15,7 +14,7 @@ export const finalizeCandidateService = async ({
     note,
   }: {
     recruiterId: string;
-    applicationId: string;
+    applicationId: string; 
     decision: "Selected" | "Rejected";
     note?: string;
   }) => {

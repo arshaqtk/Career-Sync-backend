@@ -1,4 +1,4 @@
-import { ApplicationRepository } from "../../applications/repository/application.repositories";
+import * as applicationRepository from "../../applications/repository/application.repositories";
 import { InterviewRepository } from "../repository/interview.repository";
 import { CustomError } from "../../../shared/utils/customError";
 import { INTERVIEW_STATUS } from "../types/interview.type";
@@ -7,7 +7,7 @@ import { createNotificationService } from "../../notification/services/createNot
 import { io } from "../../../server";
 
   const interviewRepository = InterviewRepository();
-  const applicationRepository = ApplicationRepository();
+
   
   
   export const recruiterRescheduleInterview = async ({

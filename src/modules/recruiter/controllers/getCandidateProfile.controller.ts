@@ -21,7 +21,7 @@ export const getRecruiterProfileStats=async(req:Request,res:Response)=>{
 export const getRecruiterDashboardData=async(req:Request,res:Response)=>{
     const recruiterId=req.auth?.id as string 
     const data=await recruiterService.getRecruiterDashboardDataService(recruiterId);
-    return res.status(200).json({
+    res.status(200).json({
       success: true,
       data,
     }) 

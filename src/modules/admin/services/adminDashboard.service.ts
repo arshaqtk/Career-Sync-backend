@@ -1,23 +1,23 @@
 import { endOfDay, startOfDay, subDays } from "date-fns"
-import { ApplicationRepository } from "../../applications/repository/application.repositories"
+import * as applicationRepository from "../../applications/repository/application.repositories";
+
 import { jobRepository } from "../../jobs/repository/job.repository"
 import { UserRepository } from "../../user/repository/user.repository"
 import UserModel from "../../user/models/user.model"
 import { JobModel } from "../../jobs/models/job.model"
 import { ApplicationModel } from "../../applications/models/application.model"
-const applicationRepository = ApplicationRepository()
 
 
 export const adminDashboardStatsService = async () => {
   const startOfToday = new Date()
   startOfToday.setHours(0, 0, 0, 0)
 
-  const endOfToday = new Date()
+  const endOfToday = new Date() 
   endOfToday.setHours(23, 59, 59, 999)
   const recruitersCount = await UserRepository.countByQuery({ role: "recruiter" })
   const candidateCount = await UserRepository.countByQuery({ role: "candidate" })
   const activeJobsCount = await jobRepository.countByQuery({ status: "open" })
-  const applicationsTodayCount = await applicationRepository.countByQuery({ 
+  const applicationsTodayCount = await applicationRepository.countByQuery({  
     createdAt: {
       $gte: startOfToday,
       $lte: endOfToday,

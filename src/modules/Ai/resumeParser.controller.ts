@@ -1,8 +1,6 @@
-// routes/resume.ts
 import { Router  } from 'express';
 import { PDFParse } from 'pdf-parse';
 import mammoth from 'mammoth';
-import OpenAI from "openai";
 
 const router = Router();
 
@@ -24,7 +22,6 @@ export const extractText = async function (buffer: Buffer, mimetype: string): Pr
   return result.value; 
 }
 
-// --- Send raw text to Gemini, get structured JSON back ---
 
 import Groq from "groq-sdk";
 
@@ -81,13 +78,12 @@ ${rawText}
           content: prompt,
         },
       ],
-      temperature: 0,           // deterministic output for consistent JSON
+      temperature: 0,           
       max_tokens: 2048,
     });
 
     const text = result.choices[0].message.content ?? "";
 
-    // Strip any accidental markdown fences just in case
     const clean = text.replace(/```json|```/gi, "").trim();
 
     return JSON.parse(clean);

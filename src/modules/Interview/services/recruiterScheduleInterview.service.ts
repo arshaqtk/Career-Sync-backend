@@ -7,12 +7,12 @@ import { interviewerScheduledTemplate } from "../emails/interviewerScheduled.tem
 import { sendEmail } from "../../../shared/email/email.service";
 import { createNotificationService } from "../../notification/services/createNotification.service";
 import { InterviewRepository } from "../repository/interview.repository";
-import { ApplicationRepository } from "../../applications/repository/application.repositories";
+import * as applicationRepository from "../../applications/repository/application.repositories";
 import { io } from "../../../server";
 
 
 const interviewRepository = InterviewRepository();
-const applicationRepository = ApplicationRepository();
+
 
 
 export const recruiterScheduleInterview = async ({

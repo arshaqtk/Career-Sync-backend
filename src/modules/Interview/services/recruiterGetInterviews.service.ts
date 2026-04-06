@@ -1,11 +1,11 @@
-import { ApplicationRepository } from "../../applications/repository/application.repositories";
+import * as applicationRepository from "../../applications/repository/application.repositories";
 import { InterviewRepository } from "../repository/interview.repository";
 import { CustomError } from "../../../shared/utils/customError";
 import { RecruiterInterviewsDTO } from "../dto/recruiter.allInterviews.dto";
 import { InterviewQuery } from "../types/interview.query.type";
 
  const interviewRepository = InterviewRepository();
- const applicationRepository = ApplicationRepository();
+
  
  
  
