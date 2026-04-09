@@ -38,6 +38,23 @@ export const verifyRefreshToken = (refreshToken: string): Promise<string> => {
   });
 };
 
+export const verifyAccessToken = (accessToken: string): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    jwt.verify(
+      accessToken,
+      ENV.ACCESS_JWT_SECRET as string,
+      async (err, decoded: unknown) => {
+        if (err || !decoded) {
+          return reject(new CustomError("Invalid or expired session", 403));
+        }
+        const { id, email, role } = decoded as JWTPayload;
+        const accessToken = await generateAccessToken({ id, email, role });
+        resolve(accessToken);
+      }
+    );
+  });
+};
+
 export const generateTokens = (payload: JWTPayload) => {
   return {
     accessToken: generateAccessToken(payload),

@@ -10,14 +10,14 @@ export const errorHandler = (
   const statusCode = (err as any).statusCode || (err as any).status || 500;
   const message = err instanceof Error ? err.message : "Internal server error";
 
-  console.error("❌ ERROR:", message);
-  console.error("🔥 ERROR NAME:", (err as any).name);
-  console.error("🔥 ERROR STACK:", (err as any).stack);
-  console.error("🔥 ERROR STATUS:", statusCode);
+  console.error("ERROR:", message);
+  console.error("ERROR NAME:", (err as any).name);
+  console.error("ERROR STACK:", (err as any).stack);
+  console.error("ERROR STATUS:", statusCode);
 
     // If it is our custom error
     if (err instanceof CustomError) {
-         console.error("❌ ERROR:", err.message);
+         console.error("ERROR:", err.message);
         return res.status(err.statusCode).json({
             success: false,
             message: err.message,

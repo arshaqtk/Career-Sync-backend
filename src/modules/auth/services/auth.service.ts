@@ -14,13 +14,13 @@ export const Authservice = {
   register: async (data: RegisterDTO) => {
     const { confirmPassword, email, name, password, role, field } = data
 
+    if (confirmPassword != password) {
+      throw new CustomError("Password and Confirm password Doesn't Match");
+    }
     const exists = await UserRepository.findByEmail(email);
 
     if (exists) {
       throw new CustomError("User already exists", 400);
-    }
-    if (confirmPassword != password) {
-      throw new CustomError("Password and Confirm password Doesn't Match");
     }
 
     const hashedPassword = await bcrypt.hash(password, 10)

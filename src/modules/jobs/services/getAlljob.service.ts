@@ -55,7 +55,7 @@ export const CandidategetJobsService = async ({
     filter.status = "open";
   }
 
-  // Recommended logic
+  // Recommended 
   if (recommended) {
 
     if (candidate?.field) {

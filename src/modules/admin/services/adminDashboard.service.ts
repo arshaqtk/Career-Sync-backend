@@ -36,16 +36,18 @@ export const adminDashboardService = async () => {
 
   //============Stats=======================
 
-  const totalUsers = await UserRepository.countByQuery({})
-  const recruiters = await UserRepository.countByQuery({ role: "recruiter" })
-  const candidates = await UserRepository.countByQuery({ role: "candidate" })
-  const jobs = await jobRepository.countByQuery({})
-  const applicationsLast30Days = await applicationRepository.countByQuery({
+ const [totalUsers, recruiters, candidates, jobs,applicationsLast30Days] = await Promise.all([
+  UserRepository.countByQuery({}),
+  UserRepository.countByQuery({ role: "recruiter" }),
+  UserRepository.countByQuery({ role: "candidate" }),
+  jobRepository.countByQuery({}),
+  applicationRepository.countByQuery({
     createdAt: {
       $gte: startDate,
       $lte: endDate,
     },
   })
+])
 
   //===========RecruiterOverview===================
 
@@ -176,7 +178,7 @@ export const adminDashboardService = async () => {
     status = "Critical"
   }
 
-  //=================Chart Data (NEW)====================
+  //=================Chart Data====================
 
   // 1. User Growth (Last 6 Months)
   const userGrowth = await UserModel.aggregate([
