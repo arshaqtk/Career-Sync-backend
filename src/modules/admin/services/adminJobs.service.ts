@@ -243,7 +243,7 @@ export const blockJobByAdminService = async ({
     const company = companyId ? await CompanyModel.findById(companyId).select("name").lean() : null;
       await sendEmail({
         to: user.email,
-        subject: `Your Job ${job.title} Has Been Unblocked`,
+        subject: `Your Job ${job.title} Has Been Blocked`,
         html: jobBlockedEmail({
           recruiterName: user.name,
           jobTitle:job.title,

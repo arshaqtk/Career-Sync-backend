@@ -38,6 +38,6 @@ import { Schema } from "mongoose";
     trim: true,
   },
   gradeOrPercentage: {
-    type: String, // Example: "8.5 CGPA" or "92%"
+    type: String, 
   },
 });
