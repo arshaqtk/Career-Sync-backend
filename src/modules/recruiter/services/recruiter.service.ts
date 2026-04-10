@@ -50,41 +50,50 @@ return {
          throw new CustomError("unAuthorized User Not Found",401)
       }
 
-        const startOfToday = startOfDay(new Date())
-  const endOfToday = endOfDay(new Date())
+      const startOfToday = startOfDay(new Date())
+      const endOfToday = endOfDay(new Date())
 
 
       //stats cards
-      const activeJobs=await jobRepository.countByQuery({postedBy:recruiterId,
-         status:"open"
-      })
-      const newApplications=await applicationRepository.countByQuery({
-         recruiterId,createdAt:{
-            $gte:startOfToday,
-            $lte:endOfToday
-         },
-      })
-      const interviewsToday=await interviewRepository.countByQuery({
-         recruiterId,startTime:{
-            $gte:startOfToday,
-            $lte:endOfToday
-         }
-      })
-      const hiredCandidates=await applicationRepository.countByQuery({
-         recruiterId,
-         status:"Selected"
-      })
-
-      //action center Counts
-
-      const pendingReview=await applicationRepository.countByQuery({
-         recruiterId,status:"Pending"
-      })
-
-      const interviewsToSchedule=await interviewRepository.countByQuery({
-         recruiterId,
-         status:"Shortlisted"
-      })
+      const [
+         activeJobs,
+         newApplications,
+         interviewsToday,
+         hiredCandidates,
+         pendingReview,
+         interviewsToSchedule,
+      ] = await Promise.all([
+         jobRepository.countByQuery({
+            postedBy: recruiterId,
+            status: "open",
+         }),
+         applicationRepository.countByQuery({
+            recruiterId,
+            createdAt: {
+               $gte: startOfToday,
+               $lte: endOfToday,
+            },
+         }),
+         interviewRepository.countByQuery({
+            recruiterId,
+            startTime: {
+               $gte: startOfToday,
+               $lte: endOfToday,
+            }
+         }),
+         applicationRepository.countByQuery({
+            recruiterId,
+            status: "Selected",
+         }),
+         applicationRepository.countByQuery({
+            recruiterId,
+            status: "Pending",
+         }),
+         applicationRepository.countByQuery({
+            recruiterId,
+            status: "Shortlisted",
+         }),
+      ])
 
 //       const feedbackPending = await InterviewModel.countDocuments({
 //   recruiterId,
@@ -119,10 +128,12 @@ const recentApplications=await ApplicationModel.aggregate([
    },{
       $project:{
          id:"$_id",
+         jobId: "$job._id",
          candidateName:"$users.name",
          jobTitle:"$job.title",
          experience:1,
-         status:1
+         status:1,
+         createdAt: 1,
       }
    }
 ])
@@ -147,12 +158,30 @@ const todaysInterviews=await InterviewModel.aggregate([
          as:"application"
       }
    },
-     { $unwind: "$application" },
+   { $unwind: "$application" },
+   {
+      $lookup: {
+         from: "users",
+         localField: "candidateId",
+         foreignField: "_id",
+         as: "candidate",
+      },
+   },
+   { $unwind: "$candidate" },
+   {
+      $lookup: {
+         from: "jobs",
+         localField: "jobId",
+         foreignField: "_id",
+         as: "job",
+      },
+   },
+   { $unwind: "$job" },
   {
     $project: {
       id: "$_id",
-      candidateName: "$application.candidateName",
-      role: "$application.jobTitle",
+      candidateName: "$candidate.name",
+      role: "$job.title",
       time: {
         $dateToString: {
           format: "%H:%M",

@@ -6,6 +6,16 @@ import { UserRepository } from "../../user/repository/user.repository"
 import UserModel from "../../user/models/user.model"
 import { JobModel } from "../../jobs/models/job.model"
 import { ApplicationModel } from "../../applications/models/application.model"
+import { CompanyModel } from "../../company/models/company.model"
+
+const DAY_LABEL_FORMATTER = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+})
+
+const MONTH_LABEL_FORMATTER = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+})
 
 
 export const adminDashboardStatsService = async () => {
@@ -33,20 +43,47 @@ export const adminDashboardStatsService = async () => {
 export const adminDashboardService = async () => {
   const endDate = endOfDay(new Date())
   const startDate = startOfDay(subDays(new Date(), 30))
+  const sevenDaysAgo = startOfDay(subDays(new Date(), 6))
+  const sixMonthsAgo = startOfDay(subDays(new Date(), 180))
+  const startOfToday = startOfDay(new Date())
+  const endOfToday = endOfDay(new Date())
 
   //============Stats=======================
 
- const [totalUsers, recruiters, candidates, jobs,applicationsLast30Days] = await Promise.all([
+ const [
+  totalUsers,
+  recruiters,
+  candidates,
+  totalCompanies,
+  approvedCompanies,
+  pendingCompanies,
+  openJobs,
+  pausedJobs,
+  closedJobs,
+  applicationsLast30Days,
+  applicationsToday,
+ ] = await Promise.all([
   UserRepository.countByQuery({}),
   UserRepository.countByQuery({ role: "recruiter" }),
   UserRepository.countByQuery({ role: "candidate" }),
-  jobRepository.countByQuery({}),
+  CompanyModel.countDocuments({}),
+  CompanyModel.countDocuments({ verificationStatus: "approved" }),
+  CompanyModel.countDocuments({ verificationStatus: "pending" }),
+  jobRepository.countByQuery({ status: "open" }),
+  jobRepository.countByQuery({ status: "paused" }),
+  jobRepository.countByQuery({ status: "closed" }),
   applicationRepository.countByQuery({
     createdAt: {
       $gte: startDate,
       $lte: endDate,
     },
-  })
+  }),
+  applicationRepository.countByQuery({
+    createdAt: {
+      $gte: startOfToday,
+      $lte: endOfToday,
+    },
+  }),
 ])
 
   //===========RecruiterOverview===================
@@ -67,17 +104,18 @@ export const adminDashboardService = async () => {
     },
     {
       $project: {
+        id: "$_id",
         name: "$name",
         company: "$recruiterData.companyName",
         status: {
           $cond: {
             if: { $eq: ["$isActive", true] },
             then: "Active",
-            else: "Inactive",
+            else: "Blocked",
           },
         },
         lastActive: "$lastLoginAt",
-        jobPosted: { $size: "$jobs" },
+        jobsPosted: { $size: "$jobs" },
       },
     },
     {
@@ -89,92 +127,14 @@ export const adminDashboardService = async () => {
 
   ])
 
-  const jobModeration = await JobModel.aggregate([
-
-    {
-      $lookup: {
-        from: "users",
-        localField: "postedBy",
-        foreignField: "_id",
-        as: "recruiter",
-      },
-    },
-    { $unwind: "$recruiter" },
-
-    //  Join reports
-    {
-      $lookup: {
-        from: "reports",
-        let: { jobId: "$_id" },
-        pipeline: [
-          {
-            $match: {
-              $expr: {
-                $and: [
-                  { $eq: ["$entityId", "$$jobId"] },
-                  { $eq: ["$entityType", "job"] },
-                ],
-              },
-            },
-          },
-        ],
-        as: "reports",
-      },
-    },
-
-    //  Count reports
-    {
-      $addFields: {
-        reportsCount: { $size: "$reports" },
-      },
-    },
-
-    //  ONLY jobs that need moderation
-    {
-      $match: {
-        reportsCount: { $gt: 0 },
-      },
-    },
-
-    //  Shape response for UI
-    {
-      $project: {
-        id: "$_id",
-        title: 1,
-        recruiter: "$recruiter.recruiterData.companyName",
-        reports: "$reportsCount",
-        status: 1,
-        postedAt: "$createdAt",
-      },
-    },
-
-    //  Most reported first
-    {
-      $sort: { reports: -1 },
-    },
-
-    // Dashboard preview
-    {
-      $limit: 5,
-    },
-  ])
-
   //=================System health====================
-  const flaggedJobs = await jobRepository.countByQuery({
-    status: "Flagged",
-  })
-  const blockedRecruiters = await UserRepository.countByQuery({
-    role: "recruiter",
-    isActive: false,
-  })
-
   let status: "Stable" | "Warning" | "Critical" = "Stable"
 
-  if (flaggedJobs > 10 || blockedRecruiters > 5) {
+  if (pendingCompanies > 10 || pausedJobs > 20) {
     status = "Warning"
   }
 
-  if (flaggedJobs > 25 || blockedRecruiters > 10) {
+  if (pendingCompanies > 20 || pausedJobs > 40) {
     status = "Critical"
   }
 
@@ -184,21 +144,36 @@ export const adminDashboardService = async () => {
   const userGrowth = await UserModel.aggregate([
     {
       $match: {
-        createdAt: { $gte: subDays(new Date(), 180) }
+        createdAt: { $gte: sixMonthsAgo }
       }
     },
     {
       $group: {
-        _id: { $month: "$createdAt" },
-        count: { $sum: 1 }
+        _id: {
+          year: { $year: "$createdAt" },
+          month: { $month: "$createdAt" },
+        },
+        recruiters: {
+          $sum: {
+            $cond: [{ $eq: ["$role", "recruiter"] }, 1, 0],
+          },
+        },
+        candidates: {
+          $sum: {
+            $cond: [{ $eq: ["$role", "candidate"] }, 1, 0],
+          },
+        },
       }
     },
-    { $sort: { "_id": 1 } },
+    { $sort: { "_id.year": 1, "_id.month": 1 } },
     {
         $project: {
-            month: "$_id",
-            count: 1,
-            _id: 0
+            year: "$_id.year",
+            month: "$_id.month",
+            recruiters: 1,
+            candidates: 1,
+            total: { $add: ["$recruiters", "$candidates"] },
+            _id: 0,
         }
     }
   ]);
@@ -222,10 +197,10 @@ export const adminDashboardService = async () => {
   ]);
 
   // 3. Application Activity (Last 7 Days)
-  const activityData = await ApplicationModel.aggregate([
+  const rawActivityData = await ApplicationModel.aggregate([
       {
           $match: {
-              createdAt: { $gte: subDays(new Date(), 7) }
+              createdAt: { $gte: sevenDaysAgo }
           }
       },
       {
@@ -244,25 +219,75 @@ export const adminDashboardService = async () => {
       }
   ]);
 
+  const activityLookup = new Map(
+    rawActivityData.map((item) => [item.date, item.count])
+  )
+
+  const activityData = Array.from({ length: 7 }, (_, index) => {
+    const date = startOfDay(subDays(new Date(), 6 - index))
+    const isoDate = date.toISOString().split("T")[0]
+
+    return {
+      date: isoDate,
+      label: DAY_LABEL_FORMATTER.format(date),
+      count: activityLookup.get(isoDate) ?? 0,
+    }
+  })
+
+  const applicationStatusDistribution = await ApplicationModel.aggregate([
+    {
+      $group: {
+        _id: "$status",
+        value: { $sum: 1 },
+      },
+    },
+    { $sort: { value: -1 } },
+    {
+      $project: {
+        name: "$_id",
+        value: 1,
+        _id: 0,
+      },
+    },
+  ])
+
+  const jobStatusDistribution = [
+    { name: "Open", value: openJobs },
+    { name: "Paused", value: pausedJobs },
+    { name: "Closed", value: closedJobs },
+  ]
+
+  const normalizedUserGrowth = userGrowth.map((item) => ({
+    ...item,
+    label: `${MONTH_LABEL_FORMATTER.format(new Date(item.year, item.month - 1, 1))} ${String(item.year).slice(-2)}`,
+  }))
+
   return {
     stats: {
       totalUsers,
       recruiters,
       candidates,
-      jobs,
-      applicationsLast30Days
+      totalCompanies,
+      approvedCompanies,
+      pendingCompanies,
+      openJobs,
+      pausedJobs,
+      applicationsLast30Days,
+      applicationsToday,
     },
     recruiterOverview,
-    jobModeration,
     systemHealth: {
       status,
-      flaggedJobs,
-      blockedRecruiters
+      pendingCompanies,
+      pausedJobs,
+      applicationsToday,
     },
     charts: {
-        userGrowth,
+        userGrowth: normalizedUserGrowth,
         categoryDistribution,
-        activityData
+        activityData,
+        applicationStatusDistribution,
+        jobStatusDistribution,
     }
   }
 
