@@ -9,6 +9,7 @@ import { createNotificationService } from "../../../modules/notification/service
 import { io } from "../../../server";
 import { ApplicationModel } from "../models/application.model";
 import { Types } from "mongoose";
+import { getResumeDownloadUrl } from "../../../shared/utils/getResumeDownloadUrl";
 
 export const applyForJob = async (candidateId: string, data: IApplyJobDTO) => {
   if (!candidateId) throw new CustomError("User Not Found", 404);
@@ -204,7 +205,7 @@ export const getCandidateApplicationDetailService = async (
           status: "$status",
           experience: "$experience",
           currentRole: "$currentRole",
-          resumeUrl: "$resumeUrl",
+          resume: "$resume",
           coverLetter: "$coverLetter",
           expectedSalary: "$expectedSalary",
           noticePeriod: "$noticePeriod",
@@ -243,5 +244,14 @@ export const getCandidateApplicationDetailService = async (
     throw new CustomError("Application not found", 404);
   }
 
-  return result[0];
+  const appDetail = result[0];
+  if (appDetail.application.resume?.key) {
+    appDetail.application.resumeUrl = await getResumeDownloadUrl(
+      appDetail.application.resume.key,
+      "download"
+    );
+    appDetail.application.resumeName = appDetail.application.resume.originalName;
+  }
+
+  return appDetail;
 };

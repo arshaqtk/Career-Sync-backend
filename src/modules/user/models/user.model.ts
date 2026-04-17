@@ -48,7 +48,7 @@ const userSchema = new Schema<IUser>(
       type: String,
       required: true,
       minlength: 2,
-      trim: true, 
+      trim: true,
     },
 
     email: {
@@ -107,7 +107,7 @@ const userSchema = new Schema<IUser>(
     },
 
     isOnline: { type: Boolean, default: false },
-    lastSeen:{ type: Date },
+    lastSeen: { type: Date },
 
 
     blockedAt: {
@@ -131,15 +131,9 @@ const userSchema = new Schema<IUser>(
         originalName: { type: String },
         uploadedAt: { type: Date, }
       },
-       resumeData: {
-    type: ResumeDataSchema
-  },
-      coverLetters: [{
-  jobId: { type:Schema.Types.ObjectId, ref: 'Job' },
-  content: String,
-  tone: String,
-  createdAt: { type: Date, default: Date.now }
-}],
+      resumeData: {
+        type: ResumeDataSchema
+      },
 
       experience: { type: [ExperienceSchema], default: [] },
       skills: { type: [String], default: [] },

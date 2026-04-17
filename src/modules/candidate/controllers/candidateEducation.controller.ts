@@ -1,7 +1,7 @@
 import expressAsyncHandler from "express-async-handler";
 import { CustomError } from "../../../shared/utils/customError";
 import { Request, Response } from "express";
-import { addCandidateEducationeService,updateCandidateEducationService } from "../services/candidateEducation.service";
+import { addCandidateEducationeService,deleteCandidateEducationService,updateCandidateEducationService } from "../services/candidateEducation.service";
 
 export const addCandidateEducationController=expressAsyncHandler(async (req: Request, res: Response) => {
     const userId = req.auth?.id as string;
@@ -32,5 +32,19 @@ export const addCandidateEducationController=expressAsyncHandler(async (req: Req
       success: true,
       message: "Profile updated successfully",
       data: updatedEducation,
+    });
+  })
+
+  export const deleteCandidateEducationController=expressAsyncHandler(async(req:Request,res:Response)=>{
+    const userId=req.auth?.id as string
+    if(!userId){
+       throw new CustomError("unAuthorized User Not Found", 401);
+    }
+    const educationId=req.params.id
+    const deletedEducation=await deleteCandidateEducationService(userId,String(educationId))
+    res.status(200).json({
+      success: true,
+      message: "Profile updated successfully",
+      data: deletedEducation,
     });
   })

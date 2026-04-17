@@ -39,7 +39,7 @@ export const applyToJob = expressAsyncHandler(
 export const getMyApplicationsController = expressAsyncHandler(
   async (req: Request, res: Response) => {
     const id = req.auth?.id as string;
-    const { page = 1, limit = 10, sortBy, status } = req.query;
+    const { page = 1, limit = 5, sortBy, status } = req.query;
     const response = await applicationService.getMyApplications(id, {
       page: Number(page),
       limit: Number(limit),

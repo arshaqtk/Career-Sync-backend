@@ -33,14 +33,7 @@ export const getResumeService = async ({ userId, mode }: { userId: string, mode:
 }
 
 export const deleteResumeService=async({userId}:{userId:string})=>{
-   const user = await UserRepository.findById(userId)
-  const oldKey = user?.candidateData?.resume?.key
   await UserRepository.removeFieldById(userId,{"candidateData.resume": 1})
-  
-   if (oldKey) {
-    await deleteFromS3(oldKey);
-  }
-   
 }
 
 
@@ -55,8 +48,6 @@ export const updateResumeService = async (
     throw new Error("Uploaded file is empty");
   }
   const { key } = await uploadResume(file, userId);
-  const user = await UserRepository.findById(userId)
-  const oldKey = user?.candidateData?.resume?.key
 
   const updateResume = await UserRepository.updateById(userId, {
     "candidateData.resume.key": key,
@@ -64,10 +55,6 @@ export const updateResumeService = async (
     "candidateData.resume.uploadedAt": new Date(),
     "candidateData.resumeData": parsed,
   });
-
-  if (oldKey) {
-    await deleteFromS3(oldKey);
-  }
   return updateResume
 };
 
@@ -77,45 +64,39 @@ export const initializeProfileFromResumeService = async (
   file: Express.Multer.File,
   parsed: ParsedResume
 ) => {
-  const { key } = await uploadResume(file,userId);
+  const { key } = await uploadResume(file, userId);
 
-  // Promise.allSettled — partial success better than total failure
-  const [resume, skills, experience, education, profile] = 
-    await Promise.allSettled([
-
-      // resume file
-      UserModel.findByIdAndUpdate(userId, {
-        $set: {
-          "candidateData.resume.key":  key,
-          "candidateData.resumeData":  parsed,
-          "candidateData.isProfileInitialized": true,
-        }
-      }),
-
-      // skills
-      parsed?.skills?.length 
-        ? candidateSkillService(userId, parsed.skills) 
-        : Promise.resolve(null),
-
-      // experience
-      parsed?.experience?.length 
-        ? Promise.all(parsed.experience.map(exp => addCandidateExperienceService(userId, exp as any))) 
-        : Promise.resolve(null),
-
-      // education
-      parsed?.education?.length 
-        ? Promise.all(parsed.education.map(edu => addCandidateEducationeService(userId, edu as any))) 
-        : Promise.resolve(null),
-
-      // basic profile
-      UserService.updateUserNestedField(userId, "candidateData.about", parsed.summary)
-    ]);
-
-  return {
-    resume:     resume.status     === "fulfilled" ? resume.value     : null,
-    skills:     skills.status     === "fulfilled" ? skills.value     : null,
-    experience: experience.status === "fulfilled" ? experience.value : null,
-    education:  education.status  === "fulfilled" ? education.value  : null,
-    profile:    profile.status    === "fulfilled" ? profile.value    : null,
+  // Group core profile updates in one atomic operation
+  const coreUpdate = {
+    "candidateData.resume.key": key,
+    "candidateData.resume.originalName": file.originalname,
+    "candidateData.resume.uploadedAt": new Date(),
+    "candidateData.resumeData": parsed,
+    "candidateData.isProfileInitialized": true,
+    "candidateData.about": parsed.summary || "",
   };
+
+  // Perform core update first to establish the profile state
+  const updatedUser = await UserModel.findByIdAndUpdate(userId, { $set: coreUpdate }, { new: true });
+
+  // Then perform auxiliary updates in parallel (skills, experience, education)
+  await Promise.allSettled([
+    // skills
+    parsed?.skills?.length
+      ? candidateSkillService(userId, parsed.skills)
+      : Promise.resolve(null),
+
+    // experience
+    parsed?.experience?.length
+      ? Promise.all(parsed.experience.map(exp => addCandidateExperienceService(userId, exp as any)))
+      : Promise.resolve(null),
+
+    // education
+    parsed?.education?.length
+      ? Promise.all(parsed.education.map(edu => addCandidateEducationeService(userId, edu as any)))
+      : Promise.resolve(null),
+  ]);
+
+  // Return the updated user document (fetch again to get the latest state with nested arrays)
+  return UserModel.findById(userId);
 };

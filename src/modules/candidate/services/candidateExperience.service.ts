@@ -13,3 +13,7 @@ export const updateCandidateProfileExperienceService = ({ userId, experienceId, 
     }
     return UserRepository.updateExperience(userId, experienceId, updated)
 }
+
+export const deleteCandidateExperienceService=(userId:string,experienceId:string)=>{
+    return UserRepository.deleteNestedArray(userId,"candidateData.experience",experienceId)
+}

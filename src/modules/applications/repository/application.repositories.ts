@@ -39,9 +39,10 @@ export const findOne = async (
 };
 
 export const findMany = async (options: Record<string, any> = {}) => {
-  const { filter = {}, sort, limit, populate } = options;
+  const { filter = {}, sort, limit, skip, populate } = options;
   let query: any = ApplicationModel.find(filter);
   if (sort) query = query.sort(sort);
+  if (skip) query = query.skip(skip);
   if (limit) query = query.limit(limit);
 
   if (populate) {

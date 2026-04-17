@@ -50,6 +50,13 @@ export const UserRepository = {
         new: true 
       });
   },
+  deleteNestedArray: (userId: string, path: string, id: string) => {
+    return UserModel.findOneAndUpdate({ _id: userId }, { $pull: { [path]: { _id: new Types.ObjectId(id) } } },
+      {
+        new: true
+      });
+  },
+
   findByQuery: (query: QueryFilter<IUser>) => {
     return UserModel.find(query) 
   },

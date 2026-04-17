@@ -135,22 +135,6 @@ RULES:
         res.write(text);      
       }
     }
-
-    // --- Save to MongoDB after stream completes ---
-    await UserModel.findByIdAndUpdate(
-      (req as any).auth.id,
-      {
-        $push: {
-          'candidateData.coverLetters': {
-            jobId,
-            content: fullContent,
-            tone,
-            createdAt: new Date()
-          }
-        }
-      }
-    );
-
     res.end();
 
   } catch (err: any) {

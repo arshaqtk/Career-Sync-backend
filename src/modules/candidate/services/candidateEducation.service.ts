@@ -14,3 +14,7 @@ export const updateCandidateEducationService=({userId,educationId,education}:{us
     }
     return  UserRepository.updateEducation(userId,educationId,updated)
 }
+
+export const deleteCandidateEducationService=(userId:string,educationId:string)=>{
+    return UserRepository.deleteNestedArray(userId,"candidateData.education",educationId)
+}

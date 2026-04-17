@@ -13,7 +13,7 @@ export const getResumeDownloadUrl = async (key: string,mode:"download"|"view") =
   });
 
   const signedUrl = await getSignedUrl(s3, command, {
-    expiresIn: 60*60, // 1 minute
+    expiresIn: 60*10, // 10 minutes
   });
 
   return signedUrl;
