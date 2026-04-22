@@ -1,5 +1,5 @@
 import { QueryFilter, Types } from "mongoose"
-import { ConversationModel } from "../models/conversatin.model"
+import { ConversationModel } from "../models/conversation.model"
 import { MessageModel } from "../models/message.model"
 import { IMessage, MessagePayload } from "../types/message.type"
 import { CustomError } from "../../../shared/utils/customError"
@@ -21,6 +21,78 @@ export const createConversation=async({user1,user2}:{user1:string,user2:string})
     return newConversation
 }
 
+export const blockUserService = async ({ conversationId, userId, targetUserId }: { conversationId: string; userId: string; targetUserId: string }) => {
+  const conversation = await ConversationModel.findById(conversationId);
+
+  if (!conversation) {
+    throw new CustomError("Conversation not found", 404);
+  }
+
+  // Check requester is participant
+  const isParticipant = conversation.participants.some(
+    (id) => id.toString() === userId.toString()
+  );
+
+  if (!isParticipant) {
+    throw new CustomError("User not part of this conversation", 403);
+  }
+
+  // Check target is also in conversation
+  const isTargetParticipant = conversation.participants.some(
+    (id) => id.toString() === targetUserId.toString()
+  );
+
+  if (!isTargetParticipant) {
+    throw new CustomError("Target user not in conversation", 400);
+  }
+
+  if (conversation.blockedBy.has(userId)) {
+    throw new CustomError("You have already blocked this user", 400);
+  }
+
+  conversation.blockedBy.set(userId, new Types.ObjectId(targetUserId));
+  await conversation.save();
+
+  return { success: true };
+};
+
+export const unblockUserService = async ({ conversationId, userId, targetUserId }: { conversationId: string; userId: string; targetUserId: string }) => {
+  const conversation = await ConversationModel.findById(conversationId);
+
+  if (!conversation) {
+    throw new CustomError("Conversation not found", 404);
+  }
+
+  // Check requester is participant
+  const isParticipant = conversation.participants.some(
+    (id) => id.toString() === userId.toString()
+  );
+
+  if (!isParticipant) {
+    throw new CustomError("User not part of this conversation", 403);
+  }
+
+  // Check target is also in conversation
+  const isTargetParticipant = conversation.participants.some(
+    (id) => id.toString() === targetUserId.toString()
+  );
+
+  if (!isTargetParticipant) {
+    throw new CustomError("Target user not in conversation", 400);
+  }
+
+  // Check requester had blocked
+  if (!conversation.blockedBy.has(userId.toString())) {
+    throw new CustomError("You have not blocked this user", 400);
+  }
+
+  // Unblock
+  conversation.blockedBy.delete(userId.toString());
+  await conversation.save();
+
+  return { success: true };
+};
+
 export const sendMessage=async({content,conversationId,receiverId,senderId}:MessagePayload)=>{
     const conversation = await ConversationModel.findById(conversationId)
 
@@ -41,6 +113,13 @@ export const sendMessage=async({content,conversationId,receiverId,senderId}:Mess
   if (!isParticipant) {
     throw new Error("User not part of this conversation")
   }
+
+  // Check if conversation is blocked
+  const isBlocked = conversation.blockedBy.size > 0;
+  if (isBlocked) {
+    throw new CustomError("Cannot send message. This conversation is blocked.", 403);
+  }
+
     const message=await MessageModel.create({conversationId,senderId:senderObjectId,receiverId:receiverObjectId,content})
 
     await ConversationModel.findByIdAndUpdate(conversationId, {
@@ -116,6 +195,7 @@ const skip = (page - 1) * limit
   $project:{
     lastMessage:1,
     lastMessageAt:1,
+    blockedBy: 1,
     receiver:{
       _id:1,
       name:1,

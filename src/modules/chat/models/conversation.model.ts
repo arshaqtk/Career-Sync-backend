@@ -21,6 +21,11 @@ participants:{
     of: Date,
     default: {}
   },
+  blockedBy: {
+    type: Map,
+    of: Schema.Types.ObjectId,
+    default: {}
+  }
 },{timestamps:true})
 
 
